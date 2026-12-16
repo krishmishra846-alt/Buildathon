@@ -13,6 +13,7 @@
 - **Hackathon Judge Demo Access:** https://leadpulse-ai-iota.vercel.app/judge-demo
 - **Public Telegram AI Agent:** https://t.me/Lead_Pu_Lse_bot?start=demo
 - **Public GitHub Repository:** https://github.com/krishmishra846-alt/Buildathon
+- **Final Project Documentation PDF:** [docs/LeadPulse_AI_Final_Project_Documentation.pdf](docs/LeadPulse_AI_Final_Project_Documentation.pdf) ([Markdown source](docs/LeadPulse_AI_Final_Project_Documentation.md))
 
 ---
 

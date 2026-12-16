@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <rect width="960" height="220" rx="14" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2"/>
+  <text x="480" y="32" text-anchor="middle" font-size="17" font-weight="700" fill="#101828">Iterative 15-Stage Implementation Methodology</text>
+  <g font-size="11" font-weight="600" text-anchor="middle">
+    <rect x="25" y="55" width="165" height="48" rx="8" fill="#101828"/><text x="107" y="76" fill="#fff">1–3. Analysis &amp; Plan</text><text x="107" y="92" fill="#22D3EE">Problem · Scope · UX</text>
+    <rect x="210" y="55" width="165" height="48" rx="8" fill="#101828"/><text x="292" y="76" fill="#fff">4–6. UI &amp; DB Schema</text><text x="292" y="92" fill="#22D3EE">Next.js · Supabase RLS</text>
+    <rect x="395" y="55" width="165" height="48" rx="8" fill="#101828"/><text x="477" y="76" fill="#fff">7–9. Backend &amp; AI</text><text x="477" y="92" fill="#22D3EE">Auth · Gemini · Scoring</text>
+    <rect x="580" y="55" width="165" height="48" rx="8" fill="#101828"/><text x="662" y="76" fill="#fff">10–11. Telegram &amp; Pay</text><text x="662" y="92" fill="#22D3EE">Voice · Proof · Cron</text>
+    <rect x="765" y="55" width="170" height="48" rx="8" fill="#14B8A6"/><text x="850" y="76" fill="#fff">12–15. QA &amp; Release</text><text x="850" y="92" fill="#F0FDFA">Vitest · E2E · Docs</text>
+  </g>
+  <line x1="190" y1="79" x2="210" y2="79" stroke="#14B8A6" stroke-width="2.5"/>
+  <line x1="375" y1="79" x2="395" y2="79" stroke="#14B8A6" stroke-width="2.5"/>
+  <line x1="560" y1="79" x2="580" y2="79" stroke="#14B8A6" stroke-width="2.5"/>
+  <line x1="745" y1="79" x2="765" y2="79" stroke="#14B8A6" stroke-width="2.5"/>
+  <rect x="25" y="128" width="910" height="68" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="45" y="152" font-size="12" font-weight="700" fill="#101828">Verification &amp; Multi-Tenant Hardening Loop</text>
+  <text x="45" y="172" font-size="11" fill="#475467">Each sprint concluded with TypeScript/ESLint gates, Vitest unit &amp; live RLS integration tests, Playwright Desktop/Mobile E2E + axe-core audits, and Vercel production validation.</text>
+</svg>
