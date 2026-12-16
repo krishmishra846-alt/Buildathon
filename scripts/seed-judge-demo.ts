@@ -36,6 +36,26 @@ async function main() {
   });
 
   const authInfo = await ensureJudgeAuthUser(admin);
+
+  const syncPassword = process.argv.includes("--sync-public-password");
+  let passwordSynced = false;
+  if (syncPassword) {
+    const publicPass = process.env.JUDGE_DEMO_PUBLIC_PASSWORD?.trim();
+    if (!publicPass || publicPass.length < 8) {
+      throw new Error(
+        "JUDGE_DEMO_PUBLIC_PASSWORD must be set (at least 8 characters) when using --sync-public-password."
+      );
+    }
+    const { error: pwErr } = await admin.auth.admin.updateUserById(authInfo.userId, {
+      password: publicPass,
+      email_confirm: true,
+    });
+    if (pwErr) {
+      throw new Error(`Failed updating Judge Demo password: ${pwErr.message}`);
+    }
+    passwordSynced = true;
+  }
+
   const { business, created: bizCreated } = await ensureAcWalaJudgeBusiness(
     admin,
     authInfo.userId
@@ -51,6 +71,7 @@ async function main() {
       email: authInfo.email,
       user_id: authInfo.userId,
       created: authInfo.created,
+      password_synced: passwordSynced,
       setup_note: authInfo.setupNote,
     },
     business_workspace: {

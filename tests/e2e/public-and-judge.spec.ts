@@ -89,7 +89,14 @@ test.describe("Public Website, Judge Demo & Accessibility QA", () => {
     const emailInput = page.locator('input[type="email"]');
     const passwordInput = page.locator('input[type="password"]');
     await expect(emailInput).toHaveValue("whiteghostinj@gmail.com");
+    await expect(emailInput).toHaveAttribute("autocomplete", "username");
     await expect(passwordInput).toHaveValue("");
+    await expect(passwordInput).toHaveAttribute("autocomplete", "current-password");
+    await expect(page.getByText("Judge Demo Login Credentials")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Copy Email/i })).toBeVisible();
+    // Normal login page must NOT display the Judge Demo Credentials card
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await expect(page.getByText("Judge Demo Login Credentials")).toHaveCount(0);
   });
 
   test("Unauthenticated visitor is redirected from /app/dashboard to /login", async ({ page }) => {

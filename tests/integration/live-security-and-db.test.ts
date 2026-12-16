@@ -35,7 +35,7 @@ describe("Live Supabase RLS, Storage Privacy, API Auth & Judge Demo Reconciliati
   );
 
   it("blocks anonymous reads across all sensitive tables via RLS", async () => {
-    for (const table of [
+    const tables = [
       "businesses",
       "leads",
       "payments",
@@ -44,11 +44,14 @@ describe("Live Supabase RLS, Storage Privacy, API Auth & Judge Demo Reconciliati
       "conversations",
       "conversation_messages",
       "business_payment_settings",
-    ]) {
-      const { data } = await anon.from(table).select("id").limit(5);
-      expect(data ?? [], `Anonymous read on ${table} should return 0 rows`).toEqual([]);
-    }
-  });
+    ];
+    await Promise.all(
+      tables.map(async (table) => {
+        const { data } = await anon.from(table).select("id").limit(5);
+        expect(data ?? [], `Anonymous read on ${table} should return 0 rows`).toEqual([]);
+      })
+    );
+  }, 15_000);
 
   it("keeps payment-qr-codes, payment-evidence, and conversation-media buckets private", async () => {
     const { data: buckets, error } = await admin.storage.listBuckets();
@@ -114,19 +117,22 @@ describe("Live Supabase RLS, Storage Privacy, API Auth & Judge Demo Reconciliati
       { method: "GET", url: `${BASE_URL}/api/cron/payment-reminders` },
     ];
 
-    for (const ep of endpoints) {
-      const res = await fetch(ep.url, { method: ep.method });
-      expect(res.status, `${ep.method} ${ep.url} should be 401`).toBe(401);
-    }
-
-    const whRes = await fetch(`${BASE_URL}/api/telegram/webhook`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Telegram-Bot-Api-Secret-Token": "invalid-secret-token",
-      },
-      body: JSON.stringify({ update_id: 1 }),
-    });
-    expect([401, 403]).toContain(whRes.status);
-  });
+    await Promise.all([
+      ...endpoints.map(async (ep) => {
+        const res = await fetch(ep.url, { method: ep.method });
+        expect(res.status, `${ep.method} ${ep.url} should be 401`).toBe(401);
+      }),
+      (async () => {
+        const whRes = await fetch(`${BASE_URL}/api/telegram/webhook`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Telegram-Bot-Api-Secret-Token": "invalid-secret-token",
+          },
+          body: JSON.stringify({ update_id: 1 }),
+        });
+        expect([401, 403]).toContain(whRes.status);
+      })(),
+    ]);
+  }, 15_000);
 });
