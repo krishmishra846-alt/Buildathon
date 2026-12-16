@@ -1,0 +1,198 @@
+================================================================================
+LEADPULSE AI — COMPLETE IMPLEMENTATION & DEPLOYMENT REPORT
+Date: 2026-12-13
+Production URL: https://leadpulse-ai-iota.vercel.app
+Telegram Bot: https://t.me/Lead_Pu_Lse_bot?start=demo (@Lead_Pu_Lse_bot)
+================================================================================
+
+1. PROJECT OVERVIEW
+--------------------------------------------------------------------------------
+LeadPulse AI ("Turn Every Enquiry Into a Real Sales Opportunity") is a full-stack
+SaaS platform and Telegram AI sales receptionist built with:
+- Frontend: Next.js 16.5.1 (App Router), React 19, TypeScript, Tailwind CSS v4,
+  Lucide React, Recharts, React Hook Form, Zod
+- Backend: Next.js Route Handlers, Google Gemini API (@google/genai,
+  gemini-3.5-flash-lite), Official Telegram Bot API
+- Database & Storage: Supabase PostgreSQL, Supabase Auth, Row Level Security
+  (RLS), Private Supabase Storage buckets (payment-qr-codes, payment-evidence)
+- Deployment: Vercel Production (https://leadpulse-ai-iota.vercel.app) +
+  Vercel Cron (/api/cron/payment-reminders)
+- Testing: Vitest, TypeScript (tsc --noEmit), ESLint
+
+
+2. CORE SAAS APPLICATION & PUBLIC PAGES
+--------------------------------------------------------------------------------
+- app/page.tsx: Public SaaS landing page with navigation, Hero ("Stop Losing
+  Leads. Start Growing Revenue."), dynamic Telegram bot CTA
+  (https://t.me/Lead_Pu_Lse_bot?start=demo), Problem/Solution, Features, How It
+  Works, Pricing, FAQ, and Footer.
+- app/demo/page.tsx: Live Demo walkthrough showing Telegram bot status and
+  qualification flow.
+- app/login/page.tsx & app/signup/page.tsx: Supabase Auth email/password login
+  and signup with Zod validation and password visibility toggle.
+- app/onboarding/page.tsx: Business onboarding form + "Load Demo Workspace
+  (CoolCare AC Services)" flow (app/api/business/onboarding/route.ts,
+  app/api/demo/load/route.ts, lib/demo-seed.ts). Fixed the Telegram Setup Guide
+  flex layout issue on onboarding.
+- components/app-shell.tsx & app/app/layout.tsx: Persistent responsive sidebar
+  (Overview, Leads, Inbox, Follow-ups, Payment Verification, Analytics, Campaign
+  Studio, Integrations, Settings) and top navigation bar.
+
+
+3. SHARED AI AGENT ENGINE & 100-POINT SCORING
+--------------------------------------------------------------------------------
+- lib/agent/agent-engine.ts (handleAgentMessage):
+  * Channel-agnostic AI agent powered by Google Gemini (gemini-3.5-flash-lite)
+    with Zod-validated structured JSON output (agentOutputSchema) and a
+    deterministic fallback when Gemini is unavailable.
+  * Supports English, Hindi, and Hinglish; asks one qualifying question at a
+    time; maintains explicit intake_state in Supabase conversations.
+  * Guardrails: Never auto-converts leads to "Converted", never claims bookings
+    are confirmed without owner confirmation, never modifies prices/discounts,
+    and only shares verified payment status for the customer's own linked lead.
+  * Respects agent_mode === 'human' (pauses AI replies while preserving messages).
+- lib/ai/scoring.ts (calculateLeadScore, getScoreBand):
+  * Explainable 100-point rubric: Purchase Intent (30), Urgency (20), Budget
+    Fit (20), Engagement (20), Information Completeness (10).
+  * Bands: Hot (75-100), Warm (50-74), Cold (0-49).
+
+
+4. DASHBOARD, LEADS, UNIFIED INBOX, ANALYTICS & INTEGRATIONS
+--------------------------------------------------------------------------------
+- Business Overview (app/app/dashboard/page.tsx,
+  components/dashboard/dashboard-live-client.tsx):
+  * Live-updating KPIs (polls /api/dashboard/metrics every 5s and on focus).
+  * Distinguishes Open Pipeline (Estimated), Converted Revenue (Confirmed), and
+    Potential Pipeline at Risk (Estimated).
+  * Revenue Leakage Radar (high-score >= 70 open leads past follow-up deadline).
+  * Financial Overview (Confirmed Deal Value, Amount Collected, Outstanding
+    Balance, Overdue Payment Amount, Payment Collection Progress).
+  * Weekly Lead Trends, Status Distribution, Conversion Funnel, High Priority
+    Leads, and Recent Activity.
+- Leads Pipeline & Details (app/app/leads/page.tsx,
+  components/leads/leads-workspace.tsx, app/app/leads/[id]/page.tsx,
+  components/leads/lead-detail-client.tsx, components/leads/convert-lead-modal.tsx):
+  * Table & Kanban views, search/filter/sort/pagination, manual Add/Edit/Delete,
+    CSV import with preview.
+  * Owner-confirmed lead conversion modal (ConvertLeadModal) requiring explicit
+    confirmation and actual deal value before setting status = "Converted"
+    (enforced in app/api/leads/[id]/route.ts).
+- Unified Inbox (app/app/inbox/page.tsx,
+  components/inbox/unified-inbox-client.tsx, app/api/inbox/*):
+  * 3-column interface (Conversations, Chat Window, Customer Intelligence).
+  * Live 5-second sync, AI/Human takeover toggle, and direct owner replies sent
+    through Telegram Bot API.
+- Follow-ups (app/app/follow-ups/page.tsx,
+  components/follow-ups/follow-ups-client.tsx):
+  * Overdue, Due Today, Upcoming, and Completed tabs with Copy, Edit, Mark
+    Contacted, and WhatsApp click-to-chat.
+- Business Analytics (app/app/analytics/page.tsx,
+  components/analytics/analytics-live-client.tsx):
+  * Separates Estimated Open Pipeline, Confirmed Deal Value, Amount Collected,
+    Outstanding Receivables, Overdue Payments, and Total Discounts Given.
+  * Unambiguous Follow-up Completion Rate: completed / (completed + overdue +
+    dueToday) * 100 (excludes future upcoming follow-ups; shows "No follow-ups
+    due yet" when denominator is 0).
+  * Lists Overdue Installments and Upcoming Installments separately.
+- Campaign Studio (app/app/campaign-studio/page.tsx) & Integrations
+  (app/app/integrations/page.tsx).
+
+
+5. DEAL NEGOTIATION, PAYMENT LEDGER & INSTALLMENTS
+--------------------------------------------------------------------------------
+- lib/metrics/payments.ts (calculateDealFinancials):
+  * Tracks Initial Estimate, Quoted Amount, Final Agreed Amount, Discount
+    (GREATEST(quoted - final, 0)), Amount Collected (paid + partially_paid -
+    refunded), Outstanding Balance, and Overdue Installments.
+- API Routes:
+  * app/api/leads/[id]/deal/route.ts: Edit deal amounts & discount reason.
+  * app/api/leads/[id]/payments/route.ts: Immutable payment/refund recording,
+    duplicate transaction_reference check, overpayment/over-refund prevention,
+    installment allocation without double counting, and Final Thank-You trigger.
+  * app/api/leads/[id]/installments/route.ts: Custom installment schedule
+    validated to equal final_deal_value.
+- Lead Details Financial Panel (components/leads/lead-financial-panel.tsx):
+  * Displays Deal & Payment summary, UPI & Bank details, Automatic Reminder
+    Status Indicator, Installment Schedule, Immutable Payment Ledger, Reminder
+    History, Customer Payment Proof submissions, Download Payment Receipt, and
+    Mark as Fully Paid (enabled only when remaining balance is 0).
+
+
+6. AUTOMATED PAYMENT REMINDERS, PROOF UPLOAD & VERIFICATION SYSTEM
+--------------------------------------------------------------------------------
+- Business Payment Settings (components/settings/payment-settings-card.tsx,
+  app/api/business/payment-settings/route.ts,
+  app/api/business/payment-settings/qr/route.ts):
+  * Configure UPI ID, Payee Name, private UPI QR upload (payment-qr-codes
+    bucket), Bank Transfer details, reminder time (10:00), timezone
+    (Asia/Kolkata), notification toggles, and Live Payment Reminder Preview.
+- Daily Reminder Scheduler (lib/payments/reminders.ts,
+  app/api/cron/payment-reminders/route.ts, vercel.json):
+  * Vercel Cron runs daily at 30 4 * * * UTC (10:00 AM IST).
+  * Sends D-4, D-3, D-2, D-1, D0 (and optional overdue) reminders with UPI/Bank
+    details, multipart QR photo upload (sendTelegramPhotoFile), and inline
+    "I've Paid" button (callback_data <= 64 bytes: ip:<id> / ipl:<id>).
+  * Idempotent daily logging in payment_reminder_logs; manual "Send Reminder
+    Now" triggers always deliver immediately without being skipped.
+  * Triggers idempotent Final Thank-You message (deal_thank_you_logs) once
+    when all installments are paid and balance reaches 0.
+- Telegram Customer Commands & /pay Proof Flow
+  (lib/telegram/customer-commands.ts, lib/telegram/media.ts,
+  scripts/set-telegram-commands.ts, app/api/telegram/webhook/route.ts):
+  * Registered 11 commands via setMyCommands: /start, /help, /mydeals,
+    /payments, /balance, /pay, /status, /receipt, /support, /notifications,
+    /cancel.
+  * Strict customer scoping by numeric telegram_user_id and external_chat_id.
+  * /pay & "I've Paid" wizard: select deal -> select installment -> view UPI/QR/
+    Bank -> enter amount -> select method (UPI jumps straight to screenshot
+    upload; other methods ask UTR first) -> upload photo or image document.
+  * Validates MIME type, extension, magic-byte file signature (JPEG/PNG/WebP),
+    and 8 MB max size; downloads server-side via Telegram getFile and uploads
+    to private Supabase Storage bucket "payment-evidence".
+- Website Payment Verification Queue (app/app/payments/verification/page.tsx,
+  components/payments/verification-queue-client.tsx,
+  app/api/payments/verifications/route.ts,
+  app/api/leads/[id]/verifications/[reqId]/route.ts):
+  * Pending / Approved / Rejected filters, signed-URL screenshot previews,
+    APPROVE PAYMENT (atomic PostgreSQL RPC approve_payment_verification_request
+    + Telegram approval message + Final Thank-You check), and REJECT PAYMENT
+    (requires reason + preserves evidence + Telegram rejection message).
+
+
+7. DATABASE MIGRATIONS (supabase/migrations/)
+--------------------------------------------------------------------------------
+1. 202612130001_initial_schema.sql
+   Core tables (businesses, leads, lead_activities, conversations,
+   conversation_messages, telegram_updates, channel_connections,
+   follow_up_drafts, campaign_drafts) + RLS policies.
+2. 202612130002_deal_payments.sql
+   Extends leads with deal/payment fields; adds payments and
+   payment_installments with RLS and unique transaction_reference index.
+3. 202612130003_payment_reminders.sql
+   Extends leads.payment_notifications_consent; adds business_payment_settings,
+   payment_reminder_logs, payment_verification_requests, deal_thank_you_logs,
+   and private payment-qr-codes bucket.
+4. 202612130004_payment_proof_commands.sql
+   Extends payment_verification_requests; adds payment_verification_evidence,
+   payment_audit_logs, private payment-evidence bucket, and atomic RPC
+   approve_payment_verification_request.
+
+
+8. VERIFICATION & DEPLOYMENT STATUS
+--------------------------------------------------------------------------------
+- TypeScript Check (npm run typecheck): Passed (0 errors).
+- Unit Tests (npm test / Vitest): Passed (23/23 tests across 5 test files:
+  tests/scoring.test.ts, tests/revenue.test.ts, tests/payments.test.ts,
+  tests/reminders.test.ts, tests/media.test.ts).
+- ESLint (npm run lint): Passed (0 errors).
+- Telegram Bot API:
+  * getMe: ok=true, username=Lead_Pu_Lse_bot
+  * setMyCommands: ok=true (11 commands registered)
+  * getWebhookInfo: https://leadpulse-ai-iota.vercel.app/api/telegram/webhook
+    with allowed_updates=['message', 'callback_query']
+- Vercel Production Deployment: READY at https://leadpulse-ai-iota.vercel.app
+  (SSO protection disabled for public access and Telegram webhooks).
+
+================================================================================
+END OF REPORT
+================================================================================
